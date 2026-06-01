@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exames HST — Simulador</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --surface: #ffffff;
+    --primary: #1a3a5c;
+    --accent: #c0392b;
+    --gold: #d4a843;
+    --text: #1a1a1a;
+    --muted: #6b7280;
+    --border: #ddd8ce;
+    --correct: #166534;
+    --correct-bg: #dcfce7;
+    --wrong: #991b1b;
+    --wrong-bg: #fee2e2;
+    --ambiente: #2e7d32;
+    --fisicos: #1565c0;
+    --incendio: #b71c1c;
+    --ergonomicos: #6a1b9a;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(26,58,92,0.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(26,58,92,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(192,57,43,0.05) 0%, transparent 50%);
+  }
+
+  /* ── ECRÃ INICIAL ── */
+  #screen-start {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 2rem; text-align: center;
+  }
+  .logo-marca {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    color: var(--primary);
+    line-height: 1.1;
+    margin-bottom: .4rem;
+  }
+  .logo-sub {
+    font-size: .85rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 2.5rem;
+  }
+  .card-inicio {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 2.5rem 2rem;
+    max-width: 520px; width: 100%; border: 1px solid var(--border);
+  }
+  .card-inicio h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem; color: var(--primary); margin-bottom: 1rem;
+  }
+  .temas-lista { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1.8rem; }
+  .tema-pill {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .5rem .9rem; border-radius: 999px;
+    font-size: .82rem; font-weight: 500;
+  }
+  .tema-pill.amb { background: #e8f5e9; color: var(--ambiente); }
+  .tema-pill.fis { background: #e3f2fd; color: var(--fisicos); }
+  .tema-pill.inc { background: #fdecea; color: var(--incendio); }
+  .tema-pill.erg { background: #f3e5f5; color: var(--ergonomicos); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.amb { background: var(--ambiente); }
+  .dot.fis { background: var(--fisicos); }
+  .dot.inc { background: var(--incendio); }
+  .dot.erg { background: var(--ergonomicos); }
+
+  .info-exame {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .8rem;
+    margin-bottom: 1.8rem;
+  }
+  .info-box {
+    background: var(--bg); border-radius: 8px;
+    padding: .8rem; text-align: center;
+  }
+  .info-box .num { font-size: 1.8rem; font-weight: 600; color: var(--primary); line-height: 1; }
+  .info-box .label { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
+
+  .btn-gerar {
+    width: 100%; padding: .95rem;
+    background: var(--primary); color: #fff;
+    border: none; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600;
+    cursor: pointer; letter-spacing: .03em;
+    transition: background .2s, transform .1s;
+  }
+  .btn-gerar:hover { background: #14304d; transform: translateY(-1px); }
+  .btn-gerar:active { transform: translateY(0); }
+
+  /* ── ECRÃ EXAME ── */
+  #screen-exam { display: none; max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+  .exam-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.5rem; flex-wrap: wrap; gap: .8rem;
+  }
+  .exam-titulo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem; color: var(--primary);
+  }
+  .progresso-wrap { display: flex; align-items: center; gap: .8rem; }
+  .progresso-bar-outer {
+    width: 140px; height: 8px; background: var(--border);
+    border-radius: 99px; overflow: hidden;
+  }
+  .progresso-bar-inner {
+    height: 100%; background: var(--gold);
+    border-radius: 99px; transition: width .3s;
+  }
+  .progresso-txt { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+
+  .questao-card {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 1.8rem;
+    border: 1px solid var(--border); margin-bottom: 1.2rem;
+    animation: slideIn .25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .questao-meta {
+    display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem;
+  }
+  .questao-num {
+    font-size: .75rem; font-weight: 600; color: var(--muted);
+    background: var(--bg); border-radius: 6px;
+    padding: .2rem .5rem;
+  }
+  .tema-tag {
+    font-size: .7rem; font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; padding: .2rem .6rem;
+    border-radius: 999px;
+  }
+  .tema-tag.amb { background: #e8f5e9; color: var(--ambiente); }
+  .tema-tag.fis { background: #e3f2fd; color: var(--fisicos); }
+  .tema-tag.inc { background: #fdecea; color: var(--incendio); }
+  .tema-tag.erg { background: #f3e5f5; color: var(--ergonomicos); }
+
+  .questao-enunc {
+    font-size: 1rem; font-weight: 500; line-height: 1.55;
+    margin-bottom: 1.1rem; color: var(--text);
+  }
+
+  .opcoes { display: flex; flex-direction: column; gap: .55rem; }
+  .opcao-label {
+    display: flex; align-items: flex-start; gap: .7rem;
+    padding: .75rem 1rem; border-radius: 8px;
+    border: 1.5px solid var(--border); cursor: pointer;
+    transition: border-color .15s, background .15s;
+    line-height: 1.45; font-size: .93rem;
+  }
+  .opcao-label:hover { border-color: var(--primary); background: #f0f4f8; }
+  .opcao-label input[type=radio] { display: none; }
+  .opcao-label.selected { border-color: var(--primary); background: #eef3f9; }
+  .opcao-letra {
+    flex-shrink: 0; width: 22px; height: 22px;
+    background: var(--bg); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .72rem; font-weight: 700; color: var(--primary);
+    border: 1.5px solid var(--border); margin-top: 1px;
+  }
+  .opcao-label.selected .opcao-letra { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* estados de correção */
+  .opcao-label.correta { border-color: var(--correct) !important; background: var(--correct-bg) !important; }
+  .opcao-label.correta .opcao-letra { background: var(--correct) !important; color: #fff !important; border-color: var(--correct) !important; }
+  .opcao-label.errada  { border-color: var(--wrong) !important; background: var(--wrong-bg) !important; }
+  .opcao-label.errada  .opcao-letra { background: var(--wrong) !important; color: #fff !important; border-color: var(--wrong) !important; }
+
+  .barra-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: .9rem 1.5rem; display: flex; justify-content: center; gap: 1rem;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.07);
+  }
+  .btn-nav {
+    padding: .65rem 1.6rem; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 600;
+    cursor: pointer; border: none; transition: background .2s, transform .1s;
+  }
+  .btn-nav:active { transform: translateY(1px); }
+  .btn-nav.secundario { background: var(--bg); color: var(--primary); border: 1.5px solid var(--border); }
+  .btn-nav.primario   { background: var(--primary); color: #fff; }
+  .btn-nav.primario:hover { background: #14304d; }
+  .btn-nav.perigo     { background: var(--accent); color: #fff; }
+  .btn-nav.perigo:hover { background: #a93226; }
+
+  /* ── ECRÃ RESULTADOS ── */
+  #screen-results { display: none; max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+
+  .resultado-topo {
+    text-align: center; margin-bottom: 2rem;
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 2.5rem 2rem;
+    border: 1px solid var(--border);
+  }
+  .resultado-titulo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem; color: var(--primary); margin-bottom: 1rem;
+  }
+  .pontuacao-grande {
+    font-size: 5rem; font-weight: 700; line-height: 1;
+    color: var(--primary); margin: .5rem 0;
+  }
+  .pontuacao-grande span { font-size: 2rem; color: var(--muted); }
+  .pontuacao-msg { font-size: 1rem; color: var(--muted); margin-bottom: 1.2rem; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: 1.2rem; }
+  .stat-box { background: var(--bg); border-radius: 8px; padding: .9rem; }
+  .stat-box .num { font-size: 1.6rem; font-weight: 700; }
+  .stat-box .lbl { font-size: .75rem; color: var(--muted); }
+  .stat-box.c .num { color: var(--correct); }
+  .stat-box.e .num { color: var(--wrong); }
+  .stat-box.t .num { color: var(--primary); }
+
+  .revisao-titulo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem; color: var(--primary);
+    margin: 1.8rem 0 1rem;
+  }
+
+  .revisao-card {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 1.4rem 1.6rem;
+    border: 1px solid var(--border); margin-bottom: 1rem;
+  }
+  .revisao-card.acertou { border-left: 4px solid var(--correct); }
+  .revisao-card.errou   { border-left: 4px solid var(--wrong); }
+  .revisao-meta { display: flex; gap: .5rem; margin-bottom: .6rem; align-items: center; }
+  .revisao-badge {
+    font-size: .72rem; font-weight: 700; padding: .2rem .6rem;
+    border-radius: 999px; text-transform: uppercase; letter-spacing: .05em;
+  }
+  .revisao-badge.c { background: var(--correct-bg); color: var(--correct); }
+  .revisao-badge.e { background: var(--wrong-bg); color: var(--wrong); }
+  .revisao-enunc { font-size: .95rem; font-weight: 500; margin-bottom: .7rem; line-height: 1.5; }
+  .revisao-resp { font-size: .87rem; margin-bottom: .3rem; }
+  .revisao-resp .label { color: var(--muted); }
+  .revisao-resp .val-certa { color: var(--correct); font-weight: 600; }
+  .revisao-resp .val-errada { color: var(--wrong); font-weight: 600; }
+
+  .botoes-final {
+    display: flex; gap: 1rem; justify-content: center;
+    margin-top: 2rem; flex-wrap: wrap;
+  }
+  .btn-final {
+    padding: .8rem 2rem; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 600;
+    cursor: pointer; border: none; transition: background .2s, transform .1s;
+  }
+  .btn-final:active { transform: translateY(1px); }
+  .btn-final.primario { background: var(--primary); color: #fff; }
+  .btn-final.primario:hover { background: #14304d; }
+  .btn-final.secundario { background: var(--bg); color: var(--primary); border: 1.5px solid var(--border); }
+
+  @media (max-width: 500px) {
+    .info-exame { grid-template-columns: 1fr 1fr; }
+    .stats-grid { grid-template-columns: repeat(3,1fr); }
+    .exam-header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ ECRÃ INICIAL ══ -->
+<div id="screen-start">
+  <div class="logo-marca">HST</div>
+  <div class="logo-sub">Higiene e Segurança no Trabalho</div>
+  <div class="card-inicio">
+    <h2>Simulador de Exames</h2>
+    <div class="temas-lista">
+      <div class="tema-pill amb"><span class="dot amb"></span>Ambiente e Gestão de Resíduos</div>
+      <div class="tema-pill fis"><span class="dot fis"></span>Riscos Físicos</div>
+      <div class="tema-pill inc"><span class="dot inc"></span>Riscos Incêndio e Explosão</div>
+      <div class="tema-pill erg"><span class="dot erg"></span>Riscos Ergonómicos e Psicossociais</div>
+    </div>
+    <div class="info-exame">
+      <div class="info-box"><div class="num">25</div><div class="label">questões por exame</div></div>
+      <div class="info-box"><div class="num">40</div><div class="label">questões no banco</div></div>
+      <div class="info-box"><div class="num">4</div><div class="label">temas</div></div>
+      <div class="info-box"><div class="num">∞</div><div class="label">combinações</div></div>
+    </div>
+    <button class="btn-gerar" onclick="iniciarExame()">▶ Gerar Exame Aleatório</button>
+  </div>
+</div>
+
+<!-- ══ ECRÃ EXAME ══ -->
+<div id="screen-exam">
+  <div class="exam-header">
+    <div class="exam-titulo">Exame HST</div>
+    <div class="progresso-wrap">
+      <div class="progresso-bar-outer">
+        <div class="progresso-bar-inner" id="barra-prog" style="width:0%"></div>
+      </div>
+      <div class="progresso-txt" id="txt-prog">0 / 25</div>
+    </div>
+  </div>
+  <div id="questoes-container"></div>
+  <div class="barra-nav">
+    <button class="btn-nav secundario" onclick="voltarInicio()">⟵ Cancelar</button>
+    <button class="btn-nav perigo" id="btn-submeter" onclick="submeterExame()">Submeter Exame</button>
+  </div>
+</div>
+
+<!-- ══ ECRÃ RESULTADOS ══ -->
+<div id="screen-results">
+  <div class="resultado-topo">
+    <div class="resultado-titulo">Resultado do Exame</div>
+    <div class="pontuacao-grande" id="pontuacao-num">--<span>/ 100</span></div>
+    <div class="pontuacao-msg" id="pontuacao-msg"></div>
+    <div class="stats-grid">
+      <div class="stat-box c"><div class="num" id="stat-certas">0</div><div class="lbl">Certas</div></div>
+      <div class="stat-box e"><div class="num" id="stat-erradas">0</div><div class="lbl">Erradas</div></div>
+      <div class="stat-box t"><div class="num" id="stat-total">0</div><div class="lbl">Total</div></div>
+    </div>
+  </div>
+  <div class="revisao-titulo">Revisão das Respostas</div>
+  <div id="revisao-container"></div>
+  <div class="botoes-final">
+    <button class="btn-final primario" onclick="iniciarExame()">▶ Novo Exame</button>
+    <button class="btn-final secundario" onclick="voltarInicio()">⟵ Início</button>
+  </div>
+</div>
+
+<script>
+// ══ BANCO DE PERGUNTAS ══
+const PERGUNTAS = [
+  // AMBIENTE E GESTÃO DE RESÍDUOS
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Qual é a causa principal da Poluição da Água?",
+   opcoes:["Despejos de esgotos e lixo, e acidentes ambientais como derrames de petróleo.","A destruição dos ecossistemas e a caça ilegal.","Contaminação por fertilizantes e produtos químicos no solo.","Emissão de gases industriais e combustão de carvão e gasolina."],
+   resp:0},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Qual é a principal diferença, em termos de volume, entre Resíduo Urbano (RSU) e outros resíduos?",
+   opcoes:["A produção anual de Resíduo Urbano é 10 vezes superior ao peso do corpo, o que não se aplica a outros resíduos.","O Resíduo Urbano é definido como resíduo doméstico ou similar com produção diária que não exceda 1.100 litros por produtor.","O Resíduo Urbano é sempre perigoso, enquanto o Industrial e o Hospitalar não são.","O Resíduo Industrial (RI) é gerado em unidades de prestação de saúde e divide-se em 4 grupos."],
+   resp:1},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Qual dos seguintes métodos de gestão de resíduos é caracterizado por ter como desvantagem a produção de cinzas tóxicas e águas poluídas?",
+   opcoes:["Aterro Sanitário.","Valorização Orgânica – Compostagem.","Valorização Energética – Incineração.","Estação de Tratamento de Águas Residuais (ETAR)."],
+   resp:2},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Na gestão de resíduos, qual o dispositivo de recolha que deve ser utilizado para depositar resíduos que, pelas suas dimensões ou características, não podem ser entregues nos Ecopontos?",
+   opcoes:["Ecoponto.","Ecocentro.","Pilhómetro.","Oleão."],
+   resp:1},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Na separação seletiva, qual dos seguintes resíduos NÃO deve ser depositado no Ecoponto Verde (Vidro)?",
+   opcoes:["Lâmpadas, loiças, espelhos e cristal.","Embalagens de vidro que foram lavadas previamente.","Garrafas de vidro.","Frascos e boiões de vidro."],
+   resp:0},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Qual dos seguintes princípios da Política dos 5 R's corresponde à definição de 'arranjarmos materiais degradados e reaproveitá-los'?",
+   opcoes:["Recuperar.","Reduzir.","Reciclar.","Renovar."],
+   resp:0},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Qual das seguintes é uma vantagem da Compostagem como método de gestão de resíduos?",
+   opcoes:["Não provocar maus cheiros e não atrair pragas.","Reduzir a contaminação dos solos e das águas subterrâneas.","Reduzir o volume de resíduos e possibilitar a utilização do composto como fertilizante.","Obter energia elétrica e reduzir a poluição das águas."],
+   resp:2},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"O princípio do Desenvolvimento Sustentável assenta, fundamentalmente, em que ideia?",
+   opcoes:["Reinventar os materiais degradados e reaproveitá-los de imediato (Renovar e Recuperar).","Satisfazer as necessidades da geração atual sem comprometer as necessidades das gerações futuras.","Priorizar o desenvolvimento económico sobre a regeneração do \"capital natural\".","Adotar um modelo económico com fluxos lineares de consumo e eliminação (Economia Linear)."],
+   resp:1},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Na Política dos 5 R's, a Pré-Reciclagem foca-se em quê?",
+   opcoes:["Guardar materiais aos quais se possa dar uma nova utilidade (Reutilizar).","A emissão da Guia Eletrónica de Acompanhamento de Resíduos (e-GAR).","Transformar os materiais em novos produtos ou matérias-primas (Reciclar).","A preocupação dos consumidores em diminuir a produção de resíduos logo no ato da compra."],
+   resp:3},
+  {tema:"Ambiente e Gestão de Resíduos",temaKey:"amb",
+   enunc:"Qual é a condição obrigatória para que a Guia Eletrónica de Acompanhamento de Resíduos (e-GAR) seja considerada válida no momento do transporte, se for emitida em formato digital?",
+   opcoes:["Apenas basta apresentar o código de verificação ou o QR-code.","Tem de ser apresentada a guia que a acompanha, legível, no estado 'Emitida'.","Deve ser apresentada em papel assinado pelo Produtor/Detentor.","Deve estar sempre no estado 'Concluída' e ser um Certificado de Receção."],
+   resp:1},
+
+  // RISCOS FÍSICOS
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"O que é o ruído?",
+   opcoes:["Um som agradável ao ouvido humano.","Qualquer som produzido abaixo de 20 Hz.","Som não desejado ou incómodo para as pessoas.","Vibração transmitida pelo ar."],
+   resp:2},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"A unidade de medida do ruído é:",
+   opcoes:["Hertz (Hz).","Newton (N).","Watt (W).","Decibel (dB)."],
+   resp:3},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"Um dos principais efeitos do ruído é:",
+   opcoes:["Aumento da força muscular.","Melhor capacidade visual.","Diminuição da capacidade auditiva.","Melhoria da postura."],
+   resp:2},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"O equipamento utilizado para medir a exposição pessoal ao ruído é:",
+   opcoes:["Sonómetro.","Termo-higrómetro.","Dosímetro.","Luxímetro."],
+   resp:2},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"A vibração mão-braço pode provocar:",
+   opcoes:["Diminuição da visão periférica.","Síndroma do dedo branco (lesão vascular).","Problemas respiratórios.","Arritmias cardíacas."],
+   resp:1},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"As vibrações de baixas frequências (1 a 150 Hz) afetam sobretudo:",
+   opcoes:["Apenas os dedos.","O aparelho digestivo e coluna vertebral.","Apenas a audição.","Apenas a pele."],
+   resp:1},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"As radiações ionizantes distinguem-se por:",
+   opcoes:["Terem baixo poder energético.","Não conseguirem ionizar a matéria.","Serem incapazes de atravessar o tecido humano.","Possuírem alto poder energético e ionizar matéria."],
+   resp:3},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"Uma consequência possível da exposição a radiação ultravioleta é:",
+   opcoes:["Diminuição da audição.","Cataratas e queimaduras cutâneas.","Perda de massa muscular.","Aumento da força de preensão."],
+   resp:1},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"O comportamento térmico do organismo humano é regulado por mecanismos como:",
+   opcoes:["Pressão acústica e impulsos térmicos.","Transpiração e tremores.","Ruído e vibração.","Radiação e reflexão sonora."],
+   resp:1},
+  {tema:"Riscos Físicos",temaKey:"fis",
+   enunc:"A má iluminação num posto de trabalho pode levar a:",
+   opcoes:["Melhor concentração.","Maior produtividade.","Menor cansaço.","Fadiga ocular e aumento do risco de acidentes."],
+   resp:3},
+
+  // RISCOS INCÊNDIO E EXPLOSÃO
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"O fogo é definido como:",
+   opcoes:["Uma reação endotérmica entre combustível e comburente.","Uma reação química de combustão com libertação de calor.","A evaporação de líquidos combustíveis.","A oxidação lenta sem libertação de energia."],
+   resp:1},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"Para que exista fogo, é necessária a presença simultânea de:",
+   opcoes:["Combustível, condutividade e oxidação.","Energia elétrica, combustível e gases tóxicos.","Combustível, comburente e energia de ativação.","Oxigénio, faíscas e combustíveis líquidos."],
+   resp:2},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"Um incêndio de Classe B corresponde a:",
+   opcoes:["Sólidos como madeira ou papel.","Metais combustíveis.","Óleos e gorduras.","Líquidos inflamáveis."],
+   resp:3},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"O agente extintor mais adequado para fogos de Classe F é:",
+   opcoes:["CO₂.","Pó ABC.","Água em jato.","Acetato de potássio."],
+   resp:3},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"Um choque elétrico pode ocorrer quando:",
+   opcoes:["A tensão está desligada.","O trabalhador está próximo, mas sem contacto com partes ativas.","Existe contacto direto ou indireto com partes sob tensão.","Se utilizam ferramentas isoladas."],
+   resp:2},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"A intensidade da corrente elétrica é medida em:",
+   opcoes:["Volts.","Ohms.","Amperes.","Newtons."],
+   resp:2},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"Um dos efeitos da corrente elétrica no corpo humano é:",
+   opcoes:["Aumento da temperatura corporal controlada.","Fibrilação ventricular.","Melhoria da circulação sanguínea.","Expansão pulmonar."],
+   resp:1},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"O procedimento Lock-Out/Tag-Out destina-se a:",
+   opcoes:["Aumentar a velocidade dos equipamentos.","Evitar arranques inesperados durante a manutenção.","Sinalizar zonas de circulação de peões.","Reduzir o consumo energético da máquina."],
+   resp:1},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"Um requisito do Decreto-Lei 50/2005 sobre equipamentos de trabalho é:",
+   opcoes:["Garantir apenas o bom aspeto exterior da máquina.","Exigir verificações periódicas por pessoa competente.","Permitir a utilização de máquinas sem proteções.","Autorizar operadores sem formação específica."],
+   resp:1},
+  {tema:"Riscos Incêndio e Explosão",temaKey:"inc",
+   enunc:"Na movimentação mecânica de cargas com grua, um risco frequente é:",
+   opcoes:["Hipotermia.","Excesso de iluminação.","Queda de objetos.","Falta de vibração."],
+   resp:2},
+
+  // RISCOS ERGONÓMICOS E PSICOSSOCIAIS
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Qual é a definição da Ergonomia, de acordo com a sua etimologia e como ciência?",
+   opcoes:["Ciência que estuda exclusivamente a redução de Distúrbios de Visão e Lesões Músculo-esqueléticas.","Ciência que estuda as leis do trabalho (Ergon + Nomos) e visa adaptar o homem ao trabalho.","Ramo da ciência responsável pelo estudo das características mensuráveis do corpo humano (Antropometria).","Ciência que estuda a adaptação do trabalho ao homem, visando o máximo de segurança, conforto e eficácia."],
+   resp:3},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Qual dos seguintes não é um objetivo visado pela Antropometria quando aplicada à ergonomia?",
+   opcoes:["Determinar os riscos psicossociais e os sinais de exposição.","Caracterizar as características mensuráveis do homem.","Melhorar a competitividade das organizações e satisfação dos trabalhadores.","Desenvolver metodologias para dimensionar espaços e locais, ferramentas e utensílios, consoante as necessidades da tarefa."],
+   resp:0},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"No trabalho em pé e para prevenir posturas inadequadas, como é que a superfície de trabalho deve ser adaptada à estatura do trabalhador?",
+   opcoes:["Deve ser adaptada para que o corpo do trabalhador esteja numa posição direita e natural.","Deve ser sempre fixa e não permitir ajustamentos.","Deve ser colocada à altura da cintura, independentemente do tipo de trabalho.","Deve estar sempre abaixo da altura do cotovelo do trabalhador."],
+   resp:0},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Qual é o peso máximo recomendado para o transporte de cargas em operações frequentes na movimentação manual de cargas?",
+   opcoes:["20 Kg.","30 Kg.","Não há limite de peso, desde que se usem EPI.","50 Kg."],
+   resp:0},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Qual das seguintes ações representa uma regra fundamental para a correta movimentação manual de cargas?",
+   opcoes:["Manter as costas direitas e fletir as pernas dobrando os joelhos.","Levantar e transportar a carga com os braços estendidos e afastada do corpo.","Aproveitar o peso do corpo para puxar objetos em vez de empurrar.","Fletir as costas, mantendo as pernas direitas, para agarrar a carga."],
+   resp:0},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"A Ginástica Laboral é uma medida preventiva ergonómica que funciona como uma pausa ativa. Qual é o seu principal mecanismo?",
+   opcoes:["É uma forma de exercício de alta intensidade que causa transpiração e requer equipamento específico.","É um momento de relaxamento que deve ser realizado apenas em casa, após o horário de trabalho.","É uma atividade física realizada no horário de expediente, de curta duração, que não causa fadiga física nem transpiração.","É uma atividade de longa duração (30 a 45 minutos) para combater a fadiga física."],
+   resp:2},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Os Riscos Psicossociais decorrem de deficiências em que áreas da gestão do trabalho, podendo resultar em stresse, esgotamento ou depressão?",
+   opcoes:["Do excesso de apoio psicológico e de relações interpessoais.","Conceção, organização e gestão do trabalho, e de um contexto social problemático.","Apenas de conflitos pessoais entre colaboradores (Assédio e Violência).","Exclusivamente do aumento da produtividade e da rentabilidade da empresa."],
+   resp:1},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Qual das seguintes consequências dos Riscos Psicossociais é classificada como Comportamental para o trabalhador?",
+   opcoes:["Consumo de substâncias psicoativas e Suicídio.","Oscilação emocional e perda de memória.","Reações cardiovasculares e incómodo músculo-esquelético.","Dificuldades respiratórias e dores musculares."],
+   resp:0},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"O aumento do absentismo e a diminuição da produtividade são listados como consequências dos Riscos Psicossociais para quem?",
+   opcoes:["Para as chefias, a nível comportamental.","Para a empresa (Consequências para a empresa).","Para o trabalhador, a nível fisiológico.","Apenas para o contexto social do trabalho."],
+   resp:1},
+  {tema:"Riscos Ergonómicos e Psicossociais",temaKey:"erg",
+   enunc:"Qual é a principal medida de prevenção recomendada para os Riscos Psicossociais, relacionada com a gestão e comunicação interna?",
+   opcoes:["Promover o consumo de substâncias psicoativas para reduzir a ansiedade.","Definir objetivos inatingíveis para motivar o trabalhador.","Eliminar o sistema de recompensas para garantir a igualdade de tratamento.","Formação e informação para resolução de problemas e Potenciar a comunicação entre chefias e colaboradores."],
+   resp:3},
+];
+
+const LETRAS = ['A','B','C','D'];
+let exameAtual = [];
+let respostas = {};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function gerarExameAleatorio() {
+  // Garantir equilíbrio: ~6-7 por tema
+  const porTema = {};
+  PERGUNTAS.forEach((p, i) => {
+    if (!porTema[p.temaKey]) porTema[p.temaKey] = [];
+    porTema[p.temaKey].push(i);
+  });
+  const temas = Object.keys(porTema);
+  const selecionados = [];
+  // 6 de cada tema = 24, +1 extra de tema aleatório = 25
+  temas.forEach(t => {
+    const misturado = shuffle(porTema[t]);
+    selecionados.push(...misturado.slice(0, 6));
+  });
+  // +1 extra aleatório de tema aleatório
+  const temaExtra = temas[Math.floor(Math.random() * temas.length)];
+  const jaUsados = new Set(selecionados);
+  const extras = porTema[temaExtra].filter(i => !jaUsados.has(i));
+  if (extras.length) selecionados.push(extras[Math.floor(Math.random() * extras.length)]);
+
+  return shuffle(selecionados).map(i => PERGUNTAS[i]);
+}
+
+function iniciarExame() {
+  exameAtual = gerarExameAleatorio();
+  respostas = {};
+  mostrarEcra('exam');
+  renderExame();
+}
+
+function renderExame() {
+  const container = document.getElementById('questoes-container');
+  container.innerHTML = '';
+  atualizarProgresso();
+
+  exameAtual.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'questao-card';
+    card.id = `q${idx}`;
+
+    const opcoesHTML = q.opcoes.map((op, oi) => `
+      <label class="opcao-label" id="opcao-${idx}-${oi}" onclick="selecionar(${idx},${oi})">
+        <input type="radio" name="q${idx}" value="${oi}">
+        <span class="opcao-letra">${LETRAS[oi]}</span>
+        <span>${op}</span>
+      </label>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="questao-meta">
+        <span class="questao-num">Questão ${idx+1} de ${exameAtual.length}</span>
+        <span class="tema-tag ${q.temaKey}">${q.tema}</span>
+      </div>
+      <div class="questao-enunc">${q.enunc}</div>
+      <div class="opcoes">${opcoesHTML}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selecionar(qIdx, opIdx) {
+  // Limpar seleções anteriores desta questão
+  exameAtual[qIdx].opcoes.forEach((_, oi) => {
+    document.getElementById(`opcao-${qIdx}-${oi}`).classList.remove('selected');
+  });
+  document.getElementById(`opcao-${qIdx}-${opIdx}`).classList.add('selected');
+  respostas[qIdx] = opIdx;
+  atualizarProgresso();
+}
+
+function atualizarProgresso() {
+  const respondidas = Object.keys(respostas).length;
+  const total = exameAtual.length;
+  const pct = (respondidas / total) * 100;
+  document.getElementById('barra-prog').style.width = pct + '%';
+  document.getElementById('txt-prog').textContent = `${respondidas} / ${total}`;
+}
+
+function submeterExame() {
+  const respondidas = Object.keys(respostas).length;
+  if (respondidas < exameAtual.length) {
+    const faltam = exameAtual.length - respondidas;
+    if (!confirm(`Ainda tens ${faltam} questão(ões) sem resposta. Queres submeter mesmo assim?`)) return;
+  }
+  mostrarResultados();
+}
+
+function mostrarResultados() {
+  let certas = 0;
+  exameAtual.forEach((q, idx) => {
+    if (respostas[idx] === q.resp) certas++;
+  });
+  const total = exameAtual.length;
+  const pontuacao = Math.round((certas / total) * 100);
+
+  document.getElementById('pontuacao-num').innerHTML = `${pontuacao}<span>/ 100</span>`;
+  document.getElementById('stat-certas').textContent = certas;
+  document.getElementById('stat-erradas').textContent = total - certas;
+  document.getElementById('stat-total').textContent = total;
+
+  let msg = '';
+  if (pontuacao >= 90) msg = '🏆 Excelente! Estás muito bem preparado!';
+  else if (pontuacao >= 75) msg = '👍 Muito bom! Continua assim!';
+  else if (pontuacao >= 60) msg = '📚 Bom resultado, mas há margem para melhorar.';
+  else if (pontuacao >= 50) msg = '⚠️ Passa no limite. Reforça os temas onde erraste.';
+  else msg = '❌ É preciso estudar mais. Revê os temas e tenta de novo!';
+  document.getElementById('pontuacao-msg').textContent = msg;
+
+  // Revisão detalhada
+  const rev = document.getElementById('revisao-container');
+  rev.innerHTML = '';
+  exameAtual.forEach((q, idx) => {
+    const respDada = respostas[idx];
+    const acertou = respDada === q.resp;
+    const card = document.createElement('div');
+    card.className = `revisao-card ${acertou ? 'acertou' : 'errou'}`;
+
+    const respDadaTxt = respDada !== undefined
+      ? `${LETRAS[respDada]}) ${q.opcoes[respDada]}`
+      : 'Sem resposta';
+
+    card.innerHTML = `
+      <div class="revisao-meta">
+        <span class="revisao-badge ${acertou ? 'c' : 'e'}">${acertou ? '✓ Certa' : '✗ Errada'}</span>
+        <span class="tema-tag ${q.temaKey}" style="font-size:.68rem">${q.tema}</span>
+      </div>
+      <div class="revisao-enunc">${idx+1}. ${q.enunc}</div>
+      ${!acertou ? `<div class="revisao-resp"><span class="label">A tua resposta: </span><span class="val-errada">${respDadaTxt}</span></div>` : ''}
+      <div class="revisao-resp"><span class="label">Resposta certa: </span><span class="val-certa">${LETRAS[q.resp]}) ${q.opcoes[q.resp]}</span></div>
+    `;
+    rev.appendChild(card);
+  });
+
+  mostrarEcra('results');
+  window.scrollTo(0, 0);
+}
+
+function voltarInicio() {
+  mostrarEcra('start');
+}
+
+function mostrarEcra(nome) {
+  document.getElementById('screen-start').style.display = nome === 'start' ? 'flex' : 'none';
+  document.getElementById('screen-exam').style.display = nome === 'exam' ? 'block' : 'none';
+  document.getElementById('screen-results').style.display = nome === 'results' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>
